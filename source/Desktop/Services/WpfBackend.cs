@@ -557,6 +557,26 @@ internal static bool XingyaoSetKeyboardSleepTimeout(bool alwaysOn, out string de
     internal static int GpuTgpMaximum => Hw?.GpuTgpMaximum ?? -1;
     internal static int GpuDbMinimum => Hw?.GpuDbMinimum ?? -1;
     internal static int GpuDbMaximum => Hw?.GpuDbMaximum ?? -1;
+    internal static (bool Available, int Offset, int Min, int Max, string Detail) ReadPluginGpuOffset()
+    {
+        var hw = Hw;
+        if (hw == null) return (false, 0, 0, 0, "硬件服务不可用");
+        if (!hw.EnsureDirectGpuOverclock() || !hw.DirectGpuCoreRangeAvailable || !hw.DirectGpuOverclockAvailable)
+            return (false, 0, 0, 0, "直接 GPU 超频通道不可用（NVAPI 需管理员权限）");
+        return (true, hw.EffectiveGpuCoreClockOffset, hw.GpuCoreOffsetUserMinimum, hw.GpuCoreOffsetUserMaximum, "NVAPI 直接超频");
+    }
+
+    internal static (int? Offset, string? Error) ApplyPluginGpuOffset(int requested)
+    {
+        var hw = Hw;
+        if (hw == null || !hw.EnsureDirectGpuOverclock())
+            return (null, "GPU 偏移写入失败：直接 GPU 超频通道不可用");
+        int offset = Math.Clamp(requested, hw.GpuCoreOffsetUserMinimum, hw.GpuCoreOffsetUserMaximum);
+        if (!hw.TrySetDirectGpuOverclockField("GpuCoreClockOffsetOC", offset))
+            return (null, "GPU 偏移写入失败：NVAPI 拒绝或范围无效");
+        return (offset, null);
+    }
+
     internal static int GpuCoreOffsetUserMinimum => Hw?.GpuCoreOffsetUserMinimum ?? -1;
     internal static int DefaultGpuCoreOffsetMhz => MechrevoHw.TurboGpuCoreOffsetMhz;
     internal static int DefaultGpuMemoryOffsetMhz => MechrevoHw.TurboGpuMemoryOffsetMhz;

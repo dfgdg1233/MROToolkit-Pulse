@@ -16,6 +16,8 @@ internal sealed class PerfModeService
 {
 	private readonly MechrevoHw _hw;
 
+	internal MechrevoHw Hardware => _hw;
+
 	private readonly IPerfModeBackend _backend;
 
 	private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);

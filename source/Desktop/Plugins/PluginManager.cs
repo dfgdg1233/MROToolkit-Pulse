@@ -12,7 +12,6 @@ using MROToolkit.Contracts;
 using MROToolkit.Desktop;
 using MROToolkit.Desktop.Services;
 using MROToolkit.Gpu.NVidia;
-using MROToolkit.Hardware;
 using MROToolkit.Mode;
 using PawnIO;
 
@@ -266,7 +265,6 @@ public static class PluginManager
         private readonly object _ioGate = new object();
         private PluginTuningState? _tuneCache;
         private DateTime _tuneAt = DateTime.MinValue;
-        private int _cpuProbeTicks;
         private DateTime _coProbeAt = DateTime.MinValue;
         private bool _coProbeDirty = true;
         private bool _coCanWrite;
@@ -543,23 +541,7 @@ public static class PluginManager
             string gpuDetail = "";
             try
             {
-                MechrevoHw? hw = _owner.Services?.Backend.Hw;
-                if (hw == null)
-                {
-                    gpuDetail = "硬件服务不可用";
-                }
-                else if (!hw.EnsureDirectGpuOverclock() || !hw.DirectGpuCoreRangeAvailable || !hw.DirectGpuOverclockAvailable)
-                {
-                    gpuDetail = "直接 GPU 超频通道不可用（NVAPI 需管理员权限）";
-                }
-                else
-                {
-                    gpuOffsetOk = true;
-                    gpuOffset = hw.EffectiveGpuCoreClockOffset;
-                    gpuMin = hw.GpuCoreOffsetUserMinimum;
-                    gpuMax = hw.GpuCoreOffsetUserMaximum;
-                    gpuDetail = "NVAPI 直接超频";
-                }
+                (gpuOffsetOk, gpuOffset, gpuMin, gpuMax, gpuDetail) = WpfBackend.ReadPluginGpuOffset();
             }
             catch (Exception ex)
             {
@@ -741,23 +723,12 @@ public static class PluginManager
                     {
                         try
                         {
-                            MechrevoHw? hw = _owner.Services?.Backend.Hw;
-                            if (hw == null || !hw.EnsureDirectGpuOverclock())
+                            var result = WpfBackend.ApplyPluginGpuOffset(request.GpuOffset.Value);
+                            if (result.Error != null) errors.Add(result.Error);
+                            else if (result.Offset is int offset)
                             {
-                                errors.Add("GPU 偏移写入失败：直接 GPU 超频通道不可用");
-                            }
-                            else
-                            {
-                                int offset = Math.Clamp(request.GpuOffset.Value, hw.GpuCoreOffsetUserMinimum, hw.GpuCoreOffsetUserMaximum);
-                                if (hw.TrySetDirectGpuOverclockField("GpuCoreClockOffsetOC", offset))
-                                {
-                                    appliedGpuOffset = offset;
-                                    ok.Add("GPU偏移=" + offset);
-                                }
-                                else
-                                {
-                                    errors.Add("GPU 偏移写入失败：NVAPI 拒绝或范围无效");
-                                }
+                                appliedGpuOffset = offset;
+                                ok.Add("GPU偏移=" + offset);
                             }
                         }
                         catch (Exception ex)

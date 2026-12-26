@@ -738,6 +738,7 @@ public partial class MainWindow : Window
         fanCurveIcon.SetBinding(Shape.StrokeProperty, new System.Windows.Data.Binding(nameof(Foreground)) { Source = NavFan });
         SetNavContent(NavFan, _navCollapsed, "", WpfStrings.WideFanCurve, glyphFont, textFont, fanCurveIcon);
         SetNavContent(NavSwitches, _navCollapsed, "\uE712", WpfStrings.NavMoreSwitches, glyphFont, textFont);
+        SetNavContent(NavPulse, _navCollapsed, "\uE9D9", "脉冲控制", glyphFont, textFont);
     }
 
     private static void SetDockNavContent(Button button, bool collapsed, string glyph, string text, FontFamily glyphFont, FontFamily textFont, FrameworkElement? customIcon = null)
@@ -1199,6 +1200,7 @@ public partial class MainWindow : Window
         else if (page == "lighting") EnsureLightingView();
         else if (page == "custom") EnsureCustomView();
         else if (page == "fan") EnsureFanView();
+        else if (page == "pulse") PulseHost.Content ??= new PulsePage(_owner?.Services?.Sensors, () => OpenCustomPerformancePage());
         else if (page == "switches")
         {
             EnsureSwitchesView();
@@ -1217,7 +1219,8 @@ public partial class MainWindow : Window
         SwitchesHost.Visibility = page == "switches" ? Visibility.Visible : Visibility.Collapsed;
         PluginControlHost.Content = pluginId != null && _pluginViews.TryGetValue(pluginId, out FrameworkElement? pluginView) ? pluginView : null;
         PluginControlHost.Visibility = pluginId == null ? Visibility.Collapsed : Visibility.Visible;
-        List<Button> navs = new() { NavHome, NavScreen, NavLighting, NavCustom, NavFan, NavSwitches };
+        PulseHost.Visibility = page == "pulse" ? Visibility.Visible : Visibility.Collapsed;
+        List<Button> navs = new() { NavHome, NavScreen, NavLighting, NavCustom, NavFan, NavSwitches, NavPulse };
         navs.AddRange(_pluginNavButtons);
         foreach (Button nav in navs)
         {
@@ -1233,6 +1236,7 @@ public partial class MainWindow : Window
             "custom" => WpfStrings.WideCustomPerformance,
             "fan" => WpfStrings.WideFanCurve,
             "switches" => WpfStrings.NavSwitches_Content,
+            "pulse" => "脉冲控制",
             _ => WpfStrings.PageStatusReady
         };
         if (pluginId != null)

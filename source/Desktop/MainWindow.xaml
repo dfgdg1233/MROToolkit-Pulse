@@ -167,6 +167,7 @@
                         <Button x:Name="NavCustom" Tag="custom" Style="{StaticResource NavButton}" Click="Nav_Click" />
                         <Button x:Name="NavFan" Tag="fan" Style="{StaticResource NavButton}" Click="Nav_Click" />
                         <Button x:Name="NavSwitches" Content="{x:Static loc:WpfStrings.NavSwitches_Content}" Tag="switches" Style="{StaticResource NavButton}" Click="Nav_Click" />
+                        <Button x:Name="NavPulse" Tag="pulse" Content="脉冲控制" Style="{StaticResource NavButton}" Click="Nav_Click" />
                         <StackPanel x:Name="PluginNavHost" />
                         <Border Height="1" Background="{DynamicResource CardBorderBrush}" Margin="6,12,6,10" />
                         <Button x:Name="NavDockOverlay" Tag="悬浮窗" Style="{StaticResource NavButton}" Click="WideDock_Click">
@@ -211,6 +212,8 @@
 
                     <!-- 更多开关：按需加载 -->
                     <ContentControl x:Name="SwitchesHost" Visibility="Collapsed" />
+
+                    <ContentControl x:Name="PulseHost" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
 
                     <!-- 插件页面 -->
                     <ContentControl x:Name="PluginControlHost" Visibility="Collapsed" />

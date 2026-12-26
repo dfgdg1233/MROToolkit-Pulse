@@ -273,6 +273,7 @@ public partial class MechrevoHw : IDisposable
 
 
 	private long _customProfileStatusVersion;
+	internal volatile MROToolkit.Pulse.GcuReport? PulseReport;
 
 	private long _fanTableVersion;
 
@@ -9344,6 +9345,7 @@ private bool IsLighbar4Lightbar => !string.IsNullOrWhiteSpace(LightbarStatusType
 	{
 		OnServiceProfileMayHaveChanged();
 		QueuePersistedGcuQuickSwitches();
+		PulseReport = null;
 		int num = Interlocked.Increment(ref _connectionGeneration);
 		Volatile.Write(ref _reconnectStartedTick, 0L);
 		// （批次3 #7）：记下「会话就绪」时刻 —— 「clientId 回退可恢复」（稳定 5 分钟后回首选 _4）用它判稳定性。
@@ -11476,8 +11478,13 @@ private bool IsLighbar4Lightbar => !string.IsNullOrWhiteSpace(LightbarStatusType
 		Interlocked.Increment(ref _fanStatusVersion);
 		if (num == 3 && num2 >= 0 && num2 < 5)
 		{
-			Interlocked.Increment(ref _customProfileStatusVersion);
+			long version = Interlocked.Increment(ref _customProfileStatusVersion);
+			// 只保留本帧实际上报的值，不能把另一档或上一帧的缓存当作新回读。
+			int? Power(string key) => OptionalUsablePowerValue(o, key, -1) is > 0 and var w ? w : null;
+			PulseReport = new(version, num2, Power("CPU_AmdSPL"), Power("CPU_AmdSPPT"), Power("CPU_AmdFPPT"),
+				text3 != null && TccSwitch && num7 > 0 ? num7 : null);
 		}
+		else PulseReport = null;
 		if (num2Handled.HasValue)
 		{
 			int valueOrDefault2 = num2Handled.GetValueOrDefault();
